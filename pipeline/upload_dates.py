@@ -26,7 +26,7 @@ rather than as a stalled site.
 """
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 # Exactly 10 digits, anchored. Anything longer belongs to the title.
 PREFIXED_RE = re.compile(r"^ebharati-(\d{10})")
@@ -129,6 +129,28 @@ def interpolate_additions(records: list[dict]) -> tuple[int, int]:
     return late, early
 
 
+# A walk taken on or before this day of the month credits what it finds to the
+# month before: a walk on 2 January is December's update run a little late.
+LATE_RUN_LAST_DAY = 15
+
+
+def credited_date(walk_day: str) -> str:
+    """The `added` date for a work first listed in the walk of `walk_day`.
+
+    A walk early in a month (day <= LATE_RUN_LAST_DAY) credits the previous
+    month, dated its last day; any later walk credits its own month, dated
+    the walk day. Either way the date never runs past the walk.
+
+        2027-01-02 -> 2026-12-31
+        2026-12-31 -> 2026-12-31
+        2026-12-16 -> 2026-12-16
+    """
+    day = datetime.fromisoformat(walk_day).date()
+    if day.day > LATE_RUN_LAST_DAY:
+        return day.isoformat()
+    return (day.replace(day=1) - timedelta(days=1)).isoformat()
+
+
 def date_by_first_walk(records: list[dict], first_listed: dict[int, str],
                        earliest: str | None) -> int:
     """Give a record with no thumbnail stamp the date it was first listed.
@@ -140,10 +162,11 @@ def date_by_first_walk(records: list[dict], first_listed: dict[int, str],
     book that first shows up in a walk arrived between that walk and the one
     before it.
 
-    Such a record gets `added` = the date of the first walk that listed it,
-    and `added_walk` = True, so an estimate never reads as a measurement. It
-    is an upper bound, and only as fine as the gap between walks -- monthly in
-    practice. `added_synthetic` is left alone: that flag means "interpolated
+    Such a record gets `added` from the first walk that listed it, and
+    `added_walk` = True, so an estimate never reads as a measurement. The
+    monthly update is meant to run at the very end or very beginning of a
+    month, and what it finds belongs to the month just passed: see
+    `credited_date`. The date is only as fine as the gap between walks. `added_synthetic` is left alone: that flag means "interpolated
     from the serial neighborhood", and the interface says so in those words.
 
     Records already listed in the EARLIEST walk on disk stay undated: being
@@ -158,7 +181,7 @@ def date_by_first_walk(records: list[dict], first_listed: dict[int, str],
             continue
         when = first_listed.get(record["serial"])
         if when and when != earliest:
-            record["added"] = when
+            record["added"] = credited_date(when)
             record["added_walk"] = True
             dated += 1
     return dated
