@@ -1012,10 +1012,18 @@ function drawSerialTimeline(bands, chartEl) {
   // Year ticks rather than a label per bar: the bars are irregularly spaced by
   // construction, so labelling each would crowd exactly where the clusters
   // are. January of each year covered.
+  //
+  // A year can fall on the axis's very edge: the axis ends one month past the
+  // last band, so a band in December puts January's tick on the right border,
+  // where a centred label is half cut off ("202" for 2027, Dec 2026). A label
+  // that close to either edge is anchored to stay inside the frame instead.
+  const EDGE = 20;
   for (let m = Math.ceil(lo / 12) * 12; m <= hi; m += 12) {
     const x = xAt(m);
+    const anchor = x > w - right - EDGE ? "end"
+      : x < left + EDGE ? "start" : "middle";
     const t = svgEl("text", {
-      class: "sn-tick", x, y: h - bottom + 18, "text-anchor": "middle",
+      class: "sn-tick", x, y: h - bottom + 18, "text-anchor": anchor,
     });
     t.textContent = String(Math.floor(m / 12));
     svg.appendChild(t);
