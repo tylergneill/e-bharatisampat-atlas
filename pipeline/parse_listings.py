@@ -36,11 +36,50 @@ ROW_LINK_RE = re.compile(r'href="read\w+\?id=([A-Za-z0-9+/=]+)"[^>]*>\s*(\d+)\s*
 THUMB_DIR = "img/thumbnailsimages/"
 
 
+def complete_walks(root: Path) -> list[Path]:
+    """Every complete walk under `root` (one with a manifest), oldest first.
+
+    Walk directories are named YYYY-MM-DD, so name order is date order.
+    """
+    return sorted(p for p in root.glob("*") if (p / "manifest.json").exists())
+
+
 def latest_walk(root: Path) -> Path:
-    walks = sorted(p for p in root.glob("*") if (p / "manifest.json").exists())
+    walks = complete_walks(root)
     if not walks:
         raise SystemExit(f"no complete walk under {root} -- run `make walk-shelves`")
     return walks[-1]
+
+
+def walk_date(walk: Path) -> str:
+    """The day a walk was taken, as YYYY-MM-DD: the manifest's `walked_at`,
+    falling back to the directory name if the manifest lacks it."""
+    manifest = json.loads((walk / "manifest.json").read_text(encoding="utf-8"))
+    return (manifest.get("walked_at") or walk.name)[:10]
+
+
+def first_listed(root: Path) -> tuple[dict[int, str], str | None]:
+    """serial -> the date of the first complete walk that listed it.
+
+    Also returns the date of the earliest walk on disk. A serial first listed
+    there tells us nothing about when it arrived -- it was simply already on
+    the shelves when we started looking -- so callers must not read that date
+    as an arrival. A serial first listed in any LATER walk arrived between the
+    walk before it and that one.
+
+    Reads only each shelf row's serial (`books[].id`), not the base64 id in
+    `table_html`, because membership is all this needs.
+    """
+    walks = complete_walks(root)
+    seen: dict[int, str] = {}
+    for walk in walks:
+        date = walk_date(walk)
+        for shelf in SHELVES:
+            for page in sorted((walk / shelf).glob("*.json")):
+                data = json.loads(page.read_text(encoding="utf-8"))
+                for book in data["books"]:
+                    seen.setdefault(int(book["id"]), date)
+    return seen, (walk_date(walks[0]) if walks else None)
 
 
 def record(book: dict, base64_id: str, shelf: str) -> dict:

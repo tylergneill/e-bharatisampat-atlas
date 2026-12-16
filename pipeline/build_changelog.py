@@ -96,7 +96,7 @@ def empty_bucket() -> dict:
             # assumed downstream.
             **{f"iast_{b}": 0 for b in BANDS},
             "count": 0, "chars": 0, "iast": 0, "measured": 0, "in_snapshot": 0,
-            "synthetic": 0}
+            "synthetic": 0, "walk_dated": 0}
 
 
 def load_sizes(path: Path) -> dict[int, dict]:
@@ -169,12 +169,14 @@ def date_coverage(records: list[dict]) -> dict:
     """
     dated = [r["added"] for r in records if r.get("added")]
     synthetic = sum(1 for r in records if r.get("added_synthetic"))
+    walk_dated = sum(1 for r in records if r.get("added_walk"))
     total = len(records) or 1
     return {
         "total": len(records),
         "dated": len(dated),
         "pct": len(dated) / total * 100.0,
         "synthetic": synthetic,
+        "walk_dated": walk_dated,
         "min": min(dated) if dated else None,
         "max": max(dated) if dated else None,
     }
@@ -200,6 +202,7 @@ def main() -> None:
     print(f"dated works: {cov['dated']}/{cov['total']} ({cov['pct']:.1f}%)  "
           f"{cov['min']} -> {cov['max']}")
     print(f"  {cov['synthetic']} interpolated from serial neighborhood")
+    print(f"  {cov['walk_dated']} dated by the first shelf walk listing them")
     if cov["pct"] < 95:
         print("  WARNING: coverage below 95% -- suspect a naming change, "
               "not a stalled site.")
@@ -257,6 +260,8 @@ def main() -> None:
             bucket["measured"] += 1
         if record.get("added_synthetic"):
             bucket["synthetic"] += 1
+        if record.get("added_walk"):
+            bucket["walk_dated"] += 1
         if record["id"] in snapshot_ids:
             bucket["in_snapshot"] += 1
         domain = record.get("domain") or NO_DOMAIN
@@ -321,6 +326,11 @@ def main() -> None:
             # the count it would have to treat every bar as measured.
             "synthetic": bucket["synthetic"],
             "cumulative_synthetic": cumulative["synthetic"],
+            # How many sit here on the date of the first shelf walk that
+            # listed them, for want of any thumbnail stamp. Kept apart from
+            # `synthetic`, whose tooltip says "interpolated based on serial".
+            "walk_dated": bucket["walk_dated"],
+            "cumulative_walk_dated": cumulative["walk_dated"],
             # The snapshot's coverage of this period, over Unicode works only
             # -- the scraper-failure series. A flat rate across years is the
             # finding; a slope would instead have meant the scrape was stale.
@@ -380,7 +390,7 @@ def main() -> None:
         print(f"  {rec['period']}: +{rec['added_count']:>5} "
               f"(text {a['text_only']:>4}, both {a['both']:>4}, "
               f"pdf {a['pdf_only']:>5})  "
-              f"est {rec['synthetic']:>3}  "
+              f"est {rec['synthetic']:>3}  walk {rec['walk_dated']:>3}  "
               f"snapshot {rec['in_snapshot']:>4}/{rec['scrapeable']:>4} unicode "
               f"= {rec['in_snapshot_pct']:.0f}%")
     print(f"wrote: {args.out} ({args.out.stat().st_size / 1e3:.0f} KB)")

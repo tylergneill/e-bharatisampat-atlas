@@ -129,6 +129,41 @@ def interpolate_additions(records: list[dict]) -> tuple[int, int]:
     return late, early
 
 
+def date_by_first_walk(records: list[dict], first_listed: dict[int, str],
+                       earliest: str | None) -> int:
+    """Give a record with no thumbnail stamp the date it was first listed.
+
+    Since the site rebuild of November 2026, new books get a cover drawn in
+    the browser rather than an image file, so there is no thumbnail filename
+    and no `uploaded` stamp to decode. The shelf walks are the other clock:
+    `make monthly` saves each one under `data/shelves_cache/<date>/`, so a
+    book that first shows up in a walk arrived between that walk and the one
+    before it.
+
+    Such a record gets `added` = the date of the first walk that listed it,
+    and `added_walk` = True, so an estimate never reads as a measurement. It
+    is an upper bound, and only as fine as the gap between walks -- monthly in
+    practice. `added_synthetic` is left alone: that flag means "interpolated
+    from the serial neighborhood", and the interface says so in those words.
+
+    Records already listed in the EARLIEST walk on disk stay undated: being
+    on the shelves when we started looking says nothing about when they came.
+
+    Only touches records without an `added`, so it must run after
+    `interpolate_additions`. Returns how many records it dated.
+    """
+    dated = 0
+    for record in records:
+        if record.get("added") or not record.get("serial"):
+            continue
+        when = first_listed.get(record["serial"])
+        if when and when != earliest:
+            record["added"] = when
+            record["added_walk"] = True
+            dated += 1
+    return dated
+
+
 def coverage(rows: list[dict], key: str = "thumbnail") -> dict:
     """Summarize decodability over catalogue rows -- run this on every pull.
 

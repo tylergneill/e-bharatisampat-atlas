@@ -160,6 +160,10 @@ def work_from_metadata(record: dict, sizes: dict[str, dict],
     }
     if record.get("added_synthetic"):
         work["added_synthetic"] = True
+    # No thumbnail stamp at all; `added` is the first shelf walk that listed
+    # it (`upload_dates.date_by_first_walk`), an upper bound good to a month.
+    if record.get("added_walk"):
+        work["added_walk"] = True
     for key in OPTIONAL_FIELDS:
         if record.get(key):
             work[key] = record[key]

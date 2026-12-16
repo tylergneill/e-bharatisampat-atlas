@@ -143,7 +143,7 @@ reruns `count-snapshot-sizes`.
 ## What to carry between machines
 
 `data/` is gitignored, so moving work to another machine means copying it by
-hand. Only four things are expensive; everything else rebuilds locally in
+hand. Only five things are expensive; everything else rebuilds locally in
 seconds to minutes.
 
 **Carry these** — they cost network requests to recreate, or cannot be
@@ -155,6 +155,11 @@ recreated at all:
     data/archive/                   IRREPLACEABLE: old versions the site no
                                     longer serves in that form, with
                                     notes.jsonl saying why each is kept
+    data/shelves_cache/             IRREPLACEABLE history: every dated
+                                    walk, not just the latest. New books
+                                    since Nov 2026 have no thumbnail stamp,
+                                    and the first walk listing one is its
+                                    only date (`date_by_first_walk`)
 
 **`archive/` is the one cache of old text.** The audit reads only its
 "emptied" rows.
