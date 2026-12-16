@@ -140,6 +140,25 @@ that split is why it never touches the 1.6G of source text. **It trusts the
 cache and cannot tell it is stale**, so whatever updates the snapshot is what
 reruns `count-snapshot-sizes`.
 
+## The monthly update, and reviewing it
+
+`make clearance && make monthly` fetches new items only (see the Makefile's
+GROUP 4). Then an agent reviews the run against this Atlas alone, and the data
+is synced across machines before `make data` in sagara-sangama.
+
+- **Timing.** Run it at the very end or very beginning of a month. A walk on
+  the 15th or earlier credits what it first lists to the month just passed
+  (`upload_dates.credited_date`).
+- **Keep every walk.** Never delete or thin out `data/shelves_cache/<date>/`.
+  Since the Nov 2026 site rebuild, new books have no thumbnail stamp, and the
+  first walk that lists one is its only date (`date_by_first_walk`). A missing
+  older walk silently moves books to a later month. Sync the whole folder with
+  the rest of `data/`.
+- **Expect** new books without a thumbnail (`parse_listings` counts them) and
+  dated by walk instead (`parse_metadata` prints how many, and how many stay
+  undated). A walk-dated count that does not match the new books, or a rise
+  in "still undated", is the thing to look into.
+
 ## What to carry between machines
 
 `data/` is gitignored, so moving work to another machine means copying it by
