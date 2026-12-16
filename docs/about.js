@@ -125,11 +125,27 @@ function fmtValue(n) {
 // measured one, by kind: interpolated from serial, or taken from the first
 // shelf walk listing a work that has no stamp. Follows the added/cumulative
 // toggle, so the mark always describes the bar actually on screen.
+//
+// Counted over the bands on screen only. With PDF-only hidden, a period whose
+// estimates are all PDF-only (Dec 2026: 26 walk-dated scans) is drawn as
+// measured, since no estimated work is in the bar -- counting every band put a
+// mark on an empty bar and a "26 of 0" note under it. `of` is the matching
+// denominator: the works in those same bands, whatever the chart measures.
 function estimated(p) {
   const cumulative = growthState.mode === "cumulative";
+  const bands = activeBands();
+  const over = (byBand, whole) => byBand
+    ? bands.reduce((sum, b) => sum + (byBand[b.key] || 0), 0)
+    // A changelog from before the per-band split: all bands is the best
+    // available, and right whenever PDF-only is shown.
+    : (whole || 0);
+  const counts = p[cumulative ? "cumulative" : "added"] || {};
   return {
-    serial: (cumulative ? p.cumulative_synthetic : p.synthetic) || 0,
-    walk: (cumulative ? p.cumulative_walk_dated : p.walk_dated) || 0,
+    serial: over(cumulative ? p.cumulative_synthetic_bands : p.synthetic_bands,
+                 cumulative ? p.cumulative_synthetic : p.synthetic),
+    walk: over(cumulative ? p.cumulative_walk_dated_bands : p.walk_dated_bands,
+               cumulative ? p.cumulative_walk_dated : p.walk_dated),
+    of: bands.reduce((sum, b) => sum + (counts[b.key] || 0), 0),
   };
 }
 
@@ -259,6 +275,8 @@ function reducePeriods(chunk, size) {
     added_iast_bytes_total: sum("added_iast_bytes_total"),
     synthetic: sum("synthetic"),
     walk_dated: sum("walk_dated"),
+    synthetic_bands: sumBands("synthetic_bands"),
+    walk_dated_bands: sumBands("walk_dated_bands"),
     measured: sum("measured"),
     in_snapshot: sum("in_snapshot"),
     scrapeable: sum("scrapeable"),
@@ -348,9 +366,9 @@ function drawGrowth(data, chartEl) {
         : "") +
       // Against the item count, never the bar's own value: `est` counts works
       // with an interpolated date, so "207 of 2.0 GB" compares a count to a
-      // size and lands at a meaningless 0.0%.
-      estNote(est, growthState.mode === "cumulative"
-        ? (p.cumulative_count || 0) : (p.added_count || 0));
+      // size and lands at a meaningless 0.0%. `est.of` is that count over the
+      // bands on screen, the same ones `est` itself is counted over.
+      estNote(est, est.of);
 
     for (const band of [...bands].reverse()) {
       const v = values[band.key] || 0;

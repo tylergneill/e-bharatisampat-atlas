@@ -96,7 +96,14 @@ def empty_bucket() -> dict:
             # assumed downstream.
             **{f"iast_{b}": 0 for b in BANDS},
             "count": 0, "chars": 0, "iast": 0, "measured": 0, "in_snapshot": 0,
-            "synthetic": 0, "walk_dated": 0}
+            "synthetic": 0, "walk_dated": 0,
+            # The two estimate counts again, per band, so the chart can mark
+            # only the estimates among the bands it is drawing. With PDF-only
+            # hidden, a period whose only estimates are PDF-only (Dec 2026:
+            # 26 walk-dated scans) must show no mark, and the note's share has
+            # to be of the works on screen.
+            **{f"synthetic_{b}": 0 for b in BANDS},
+            **{f"walk_dated_{b}": 0 for b in BANDS}}
 
 
 def load_sizes(path: Path) -> dict[int, dict]:
@@ -260,8 +267,10 @@ def main() -> None:
             bucket["measured"] += 1
         if record.get("added_synthetic"):
             bucket["synthetic"] += 1
+            bucket[f"synthetic_{band}"] += 1
         if record.get("added_walk"):
             bucket["walk_dated"] += 1
+            bucket[f"walk_dated_{band}"] += 1
         if record["id"] in snapshot_ids:
             bucket["in_snapshot"] += 1
         domain = record.get("domain") or NO_DOMAIN
@@ -331,6 +340,13 @@ def main() -> None:
             # `synthetic`, whose tooltip says "interpolated based on serial".
             "walk_dated": bucket["walk_dated"],
             "cumulative_walk_dated": cumulative["walk_dated"],
+            # Both, split by band (see empty_bucket).
+            "synthetic_bands": {b: bucket[f"synthetic_{b}"] for b in BANDS},
+            "cumulative_synthetic_bands": {b: cumulative[f"synthetic_{b}"]
+                                           for b in BANDS},
+            "walk_dated_bands": {b: bucket[f"walk_dated_{b}"] for b in BANDS},
+            "cumulative_walk_dated_bands": {b: cumulative[f"walk_dated_{b}"]
+                                            for b in BANDS},
             # The snapshot's coverage of this period, over Unicode works only
             # -- the scraper-failure series. A flat rate across years is the
             # finding; a slope would instead have meant the scrape was stale.
