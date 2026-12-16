@@ -359,6 +359,7 @@
           no date added, no last-updated date.
           However, there are two <strong>implicit time signals</strong>:
           1) serial numbers, and 2) a hidden timestamp in the filename of thumbnail images.
+          A third signal is our own: the date of each monthly listing of the site's shelves.
           On their own, neither of these could be conclusive.
           However, the fact that they strongly correlate with each other (Spearman &rho;&nbsp;=&nbsp;<span data-stat="serial_upload_rho">0.973</span>) corroborates the value of both.
         </p>
@@ -372,6 +373,13 @@
           <span data-stat="synthetic_dates">207</span> run more than a year ahead of their serial
           neighborhood, and <span data-stat="stamps_early">0</span> run more than a year behind —
           interpolate a synthetic date of likely addition from the serial neighborhood instead.</li>
+          <li>Since the site's rebuild in November 2026, new items no longer get a thumbnail image file
+          (the cover is drawn in the browser), so they carry no timestamp at all.
+          For the <span data-stat="walk_dated">26</span> such items so far, the date of addition is the month of
+          the first monthly shelf listing in which they appear. The listing is taken at the very end or very beginning
+          of each month, and what it newly finds is credited to the month just passed.
+          The <span data-stat="undated">22</span> items with no timestamp that were already listed when we began
+          these listings remain undated.</li>
         </ol>
         <ul style="list-style: none; padding-left: 0; margin: 0 0 14px;">
           <li class="audit-item"><details>
@@ -417,9 +425,9 @@
         </ul>
         <p>
           In the Atlas, items are presented confidently with timestamps,
-          and synthetically derived timestamps are marked as such with an asterisk and a tooltip explaining the estimate.
-          In the <a href="#data-quantity">growth graph</a> below, where each bar aggregates many items, that tooltip gives the count of interpolated
-          dates behind the bar rather than any single original datestamp.
+          and estimated dates (interpolated from serial, or taken from a shelf listing) are marked as such with an asterisk and a tooltip explaining the estimate.
+          In the <a href="#data-quantity">growth graph</a> below, where each bar aggregates many items, that tooltip gives the count of each kind of
+          estimated date behind the bar rather than any single original datestamp.
         </p>
 
         <h3 id="emphasis-on-text">Emphasis on Searchable Text over PDFs</h3>

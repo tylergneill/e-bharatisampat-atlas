@@ -60,6 +60,10 @@ if (themeToggle) {
 // them: any period holding one gets an asterisk and says so in its tooltip.
 // Never let an interpolated date render as though it were measured.
 //
+// Since the site's Nov 2026 rebuild, new items carry no stamp at all, and the
+// pipeline dates them by the first monthly shelf walk that listed them
+// (`walk_dated`). Those are estimates too, and are marked the same way.
+//
 // Stacked rather than a single bar because the format mix is the story: the
 // site's output swung from mostly-Unicode text in 2022 to overwhelmingly PDF
 // scans in 2026.
@@ -117,21 +121,34 @@ function fmtValue(n) {
   return growthState.metric === "size" ? fmtSize(n) : n.toLocaleString();
 }
 
-// How many of a period's works sit on an interpolated date rather than a
-// measured one. Follows the added/cumulative toggle, so the mark always
-// describes the bar actually on screen.
+// How many of a period's works sit on an estimated date rather than a
+// measured one, by kind: interpolated from serial, or taken from the first
+// shelf walk listing a work that has no stamp. Follows the added/cumulative
+// toggle, so the mark always describes the bar actually on screen.
 function estimated(p) {
-  return growthState.mode === "cumulative"
-    ? (p.cumulative_synthetic || 0) : (p.synthetic || 0);
+  const cumulative = growthState.mode === "cumulative";
+  return {
+    serial: (cumulative ? p.cumulative_synthetic : p.synthetic) || 0,
+    walk: (cumulative ? p.cumulative_walk_dated : p.walk_dated) || 0,
+  };
 }
 
-// The one sentence that keeps an estimate from reading as a measurement.
-// Wording fixed by notes/todo.md; keep the two in step if either changes.
+// The sentences that keep an estimate from reading as a measurement, one per
+// kind of estimate present.
 function estNote(est, total) {
-  if (!est) return "";
-  return `\n\n* ${est.toLocaleString()} of these ${total.toLocaleString()} ` +
-    `(${(est / total * 100).toFixed(1)}%) are interpolated based on serial; ` +
-    `their actual associated datestamps fall later.`;
+  const pct = (n) => `${(n / total * 100).toFixed(1)}%`;
+  let note = "";
+  if (est.serial) {
+    note += `\n\n* ${est.serial.toLocaleString()} of these ${total.toLocaleString()} ` +
+      `(${pct(est.serial)}) are interpolated based on serial; ` +
+      `their actual associated datestamps fall later.`;
+  }
+  if (est.walk) {
+    note += `\n\n* ${est.walk.toLocaleString()} of these ${total.toLocaleString()} ` +
+      `(${pct(est.walk)}) have no datestamp and are dated by the first ` +
+      `monthly shelf listing they appear in.`;
+  }
+  return note;
 }
 
 // A round number at or above `n`, and the step between gridlines. Bars are
@@ -241,6 +258,7 @@ function reducePeriods(chunk, size) {
     added_iast_bytes: sumBands("added_iast_bytes"),
     added_iast_bytes_total: sum("added_iast_bytes_total"),
     synthetic: sum("synthetic"),
+    walk_dated: sum("walk_dated"),
     measured: sum("measured"),
     in_snapshot: sum("in_snapshot"),
     scrapeable: sum("scrapeable"),
@@ -340,7 +358,7 @@ function drawGrowth(data, chartEl) {
     // density it would print on the twelfth of the periods it describes and
     // imply the other eleven were measured. The note under the chart and the
     // tooltip carry it instead.
-    if (est && showTick && !dense) {
+    if ((est.serial || est.walk) && showTick && !dense) {
       const star = document.createElement("span");
       star.className = "gb-est";
       star.textContent = "*";

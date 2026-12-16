@@ -618,6 +618,14 @@ def intro_stats(works):
     stats["synthetic_dates"] = late
     stats["stamps_early"] = early
 
+    # Works with no thumbnail stamp at all (new books since the Nov 2026 site
+    # rebuild), dated instead by the first shelf walk that listed them, and
+    # the works that neither clock can date. Counted off the published
+    # records rather than re-derived: the walk dating needs every saved walk
+    # in data/shelves_cache/, which `parse_metadata` has already read.
+    stats["walk_dated"] = sum(1 for w in works if w.get("added_walk"))
+    stats["undated"] = sum(1 for w in works if not w.get("added"))
+
     stats.update(_snapshot_stats(works))
     stats.update(field_coverage(works))
     stats.update(shelf_stats(works))

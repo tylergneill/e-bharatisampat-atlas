@@ -158,6 +158,12 @@ is synced across machines before `make data` in sagara-sangama.
   dated by walk instead (`parse_metadata` prints how many, and how many stay
   undated). A walk-dated count that does not match the new books, or a rise
   in "still undated", is the thing to look into.
+- **Read the output for upstream changes, not just errors.** The site changes
+  without notice, and the monthly run is where it shows. The Dec 2026 run is
+  the model: 26 new books with no thumbnail meant the site had stopped making
+  cover image files, which needed a new dating method folded into the
+  pipeline, the growth chart and the About page. A run that "completes" can
+  still need code changes.
 
 ## What to carry between machines
 
