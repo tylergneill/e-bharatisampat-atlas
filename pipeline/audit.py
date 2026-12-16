@@ -1188,9 +1188,8 @@ def render_no_devanagari(finding):
         return _bullet(description, 0, "")
 
     preamble = _preamble(
-        "These items carry text that is not in Devanāgarī — which makes "
-        "them fundamentally different than the rest of the e-texts, which are "
-        "exclusively in Devanāgarī. Some are Sanskrit in transliteration, "
+        "Almost none of these items' text is in Devanāgarī, while in every "
+        "other e-text the main content is. Some are Sanskrit in transliteration, "
         "some in a pre-Unicode font encoding such as Balaram, and some are "
         "works in English or German.")
 
