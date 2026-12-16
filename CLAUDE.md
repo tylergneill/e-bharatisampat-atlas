@@ -155,9 +155,10 @@ is synced across machines before `make data` in sagara-sangama.
   older walk silently moves books to a later month. Sync the whole folder with
   the rest of `data/`.
 - **Expect** new books without a thumbnail (`parse_listings` counts them) and
-  dated by walk instead (`parse_metadata` prints how many, and how many stay
-  undated). A walk-dated count that does not match the new books, or a rise
-  in "still undated", is the thing to look into.
+  dated by walk instead (`parse_metadata` prints how many, how many unstamped
+  older works get a serial estimate, and how many stay undated, which should
+  be 0). A walk-dated count that does not match the new books, or any "still
+  undated", is the thing to look into.
 - **Read the output for upstream changes, not just errors.** The site changes
   without notice, and the monthly run is where it shows. The Dec 2026 run is
   the model: 26 new books with no thumbnail meant the site had stopped making

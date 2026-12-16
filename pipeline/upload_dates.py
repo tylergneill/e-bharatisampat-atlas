@@ -25,6 +25,7 @@ Re-verify on each pull, and read a sudden coverage drop as a naming change
 rather than as a stalled site.
 """
 
+import bisect
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -169,8 +170,9 @@ def date_by_first_walk(records: list[dict], first_listed: dict[int, str],
     `credited_date`. The date is only as fine as the gap between walks. `added_synthetic` is left alone: that flag means "interpolated
     from the serial neighborhood", and the interface says so in those words.
 
-    Records already listed in the EARLIEST walk on disk stay undated: being
+    Records already listed in the EARLIEST walk on disk are left alone: being
     on the shelves when we started looking says nothing about when they came.
+    `interpolate_unstamped` dates them from their serial neighborhood instead.
 
     Only touches records without an `added`, so it must run after
     `interpolate_additions`. Returns how many records it dated.
@@ -184,6 +186,43 @@ def date_by_first_walk(records: list[dict], first_listed: dict[int, str],
             record["added"] = credited_date(when)
             record["added_walk"] = True
             dated += 1
+    return dated
+
+
+def interpolate_unstamped(records: list[dict]) -> int:
+    """Date a record with no stamp at all from its serial neighborhood.
+
+    Some works never had a readable thumbnail stamp: a hand-named file
+    (`raghuvirakosha.jpg`) or none, and they were already on the shelves in
+    the earliest saved walk, so `date_by_first_walk` cannot date them either.
+    They get the same estimate as a late stamp in `interpolate_additions`:
+    the median `uploaded` of the NEIGHBORHOOD stamped serials either side,
+    with `added_synthetic` = True, so the interface marks them "interpolated
+    based on serial" like the rest.
+
+    Only touches records without an `added`, so it must run after
+    `date_by_first_walk`: a walk date is direct evidence and wins. Returns
+    how many records it dated.
+    """
+    stamped = sorted((r for r in records if r.get("serial") and r.get("uploaded")),
+                     key=lambda r: r["serial"])
+    if not stamped:
+        return 0
+    serials = [r["serial"] for r in stamped]
+    ordinals = [datetime.fromisoformat(r["uploaded"]).toordinal() for r in stamped]
+
+    dated = 0
+    for record in records:
+        if record.get("added") or not record.get("serial"):
+            continue
+        # Where this serial would sit among the stamped ones; it has no stamp
+        # of its own, so nothing needs leaving out of its window.
+        i = bisect.bisect_left(serials, record["serial"])
+        window = sorted(ordinals[max(0, i - NEIGHBORHOOD):i + NEIGHBORHOOD])
+        median = window[len(window) // 2]
+        record["added"] = datetime.fromordinal(median).date().isoformat()
+        record["added_synthetic"] = True
+        dated += 1
     return dated
 
 

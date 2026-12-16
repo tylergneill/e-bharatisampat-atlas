@@ -43,6 +43,7 @@ from pipeline.parse_listings import first_listed
 from pipeline.upload_dates import date_by_first_walk
 from pipeline.upload_dates import decode as decode_upload
 from pipeline.upload_dates import interpolate_additions
+from pipeline.upload_dates import interpolate_unstamped
 
 # One row. The label runs to the first colon that is not part of the value;
 # labels are upper-case ASCII plus space, dot and hyphen ("SERIAL NO.",
@@ -304,6 +305,9 @@ def main() -> int:
     if args.shelves.is_dir():
         seen, earliest_walk = first_listed(args.shelves)
         walk_dated = date_by_first_walk(records, seen, earliest_walk)
+    # What neither clock dates -- no stamp, and already listed when our walks
+    # began -- gets the serial-neighborhood estimate the late stamps get.
+    serial_dated = interpolate_unstamped(records)
     undated = sum(1 for r in records if not r.get("added"))
 
     # A JSON array, not JSONL: the only consumer is a browser doing one
@@ -325,6 +329,7 @@ def main() -> int:
           f"{early} the same distance behind)")
     print(f"         {walk_dated} from the first shelf walk listing them "
           f"(no thumbnail stamp; walks since {earliest_walk})")
+    print(f"         {serial_dated} unstamped, interpolated from serial neighborhood")
     print(f"         {undated} still undated")
     if no_id:
         print(f"WARNING: {no_id} records carry no id")
