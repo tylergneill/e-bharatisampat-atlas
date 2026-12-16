@@ -122,6 +122,7 @@ own, so the whole snapshot track can be deleted rather than reconfigured.
 | `make count-snapshot-sizes` | snapshot → `data/snapshot/text_sizes.jsonl`, raw/content/IAST bytes per book (~1.5 min) |
 | `make snapshot-tree` | inventory + sizes → `docs/data/snapshot_tree.json` — **2287 books, with sizes** |
 | `make changelog` | `metadata.json` addition dates → `docs/data/changelog.json` (needs `parse-metadata`) |
+| `make monthly` | the monthly update, new items only: `walk-shelves` through `audit-update-about` in order (run `make clearance` first) |
 | `make serve` | serve `docs/` on :8002 |
 | `make serve-snapshot` | same, but serving the snapshot tree at the frontend's `tree.json` URL |
 

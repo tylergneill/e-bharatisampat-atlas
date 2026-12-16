@@ -2,7 +2,7 @@
         clearance walk-shelves catalogue fetch-metadata parse-metadata fetch-text count-sizes \
         check-source-links audit audit-update-about snapshot-analysis \
         build snapshot-tree changelog serve serve-snapshot \
-        free-server-port get-server-ip-address
+        free-server-port get-server-ip-address monthly
 
 # ============================================================================
 # GROUP 1 -- from the third-party snapshot.  TEMPORARY; deleted at phase 2.
@@ -233,3 +233,26 @@ free-server-port:
 
 get-server-ip-address:
 	ifconfig | grep "inet " | grep -v 127.0.0.1
+
+# ============================================================================
+# GROUP 4 -- the monthly update.
+# ============================================================================
+# New items only: the steps above, in order, each fetching just what is not
+# cached yet. Books already held are not re-checked and nothing is archived;
+# that is the full refresh in CLAUDE.md. Works dropped from the shelves leave
+# the published data at parse-metadata (it prints them). Stops at the first
+# failing step; rerunning resumes, since every fetcher skips what it has.
+#
+# *** HITS THE NETWORK. *** Run `make clearance` first: it can open a browser,
+# so it stays out of this chain. Then `make data` in sagara-sangama.
+#   make clearance && make monthly
+monthly:
+	$(MAKE) walk-shelves
+	$(MAKE) catalogue
+	$(MAKE) fetch-metadata
+	$(MAKE) parse-metadata
+	$(MAKE) fetch-text
+	$(MAKE) count-sizes
+	$(MAKE) build
+	$(MAKE) changelog
+	$(MAKE) audit-update-about
