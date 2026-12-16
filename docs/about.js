@@ -328,45 +328,15 @@ function drawGrowth(data, chartEl) {
     // Bands are stacked bottom-up in BANDS order; each is sized as a share of
     // the tallest period so columns stay comparable.
     const values = bandValues(p);
-    for (const band of [...bands].reverse()) {
-      const v = values[band.key] || 0;
-      if (!v) continue;
-      const seg = document.createElement("div");
-      seg.className = `gb-seg ${band.cls}`;
-      seg.style.height = `${(v / max) * 100}%`;
-      seg.title = `${p.period} — ${band.label}: ${fmtValue(v)}`;
-      stack.appendChild(seg);
-    }
-
     const total = totalOf(p);
     const est = estimated(p);
-    col.innerHTML = "";
-    col.appendChild(stack);
-    const lbl = document.createElement("div");
-    lbl.className = "gb-year";
-    // The last column is labelled too, but only where the regular cadence has
-    // not already put one beside it, which would overprint at the right edge.
-    const showTick = i % labelEvery === 0
-      || (i === periods.length - 1
-          && (periods.length - 1) % labelEvery > labelEvery / 2);
-    // Ticks land every few months, so the year alone would print twice over
-    // and read as a duplicate. "2021-07" is the honest label at this density,
-    // and the tooltip still carries the full period either way.
-    if (showTick) lbl.textContent = p.period;
-    // The estimate marker rides on the label, so a suppressed label would
-    // silently drop it. It belongs to a period, not to a tick -- at month
-    // density it would print on the twelfth of the periods it describes and
-    // imply the other eleven were measured. The note under the chart and the
-    // tooltip carry it instead.
-    if ((est.serial || est.walk) && showTick && !dense) {
-      const star = document.createElement("span");
-      star.className = "gb-est";
-      star.textContent = "*";
-      lbl.appendChild(star);
-    }
-    col.appendChild(lbl);
     const unit = growthState.metric === "size" ? "" : " works";
-    col.title =
+    // One tooltip for the whole column, set on every segment as well as the
+    // column. A segment's own `title` wins over its parent's, so segments used
+    // to carry a short one ("2026-Q4 -- PDF only: 26") that left out the
+    // estimate note -- and on a short bar the segment is nearly all a pointer
+    // can land on, so the note was effectively unreachable.
+    const tip =
       `${p.period} — ${growthState.mode === "cumulative" ? "total" : "added"}: ` +
       `${fmtValue(total)}${unit}\n` +
       bands.map((b) => `  ${b.label}: ${fmtValue(values[b.key] || 0)}`).join("\n") +
@@ -381,6 +351,45 @@ function drawGrowth(data, chartEl) {
       // size and lands at a meaningless 0.0%.
       estNote(est, growthState.mode === "cumulative"
         ? (p.cumulative_count || 0) : (p.added_count || 0));
+
+    for (const band of [...bands].reverse()) {
+      const v = values[band.key] || 0;
+      if (!v) continue;
+      const seg = document.createElement("div");
+      seg.className = `gb-seg ${band.cls}`;
+      seg.style.height = `${(v / max) * 100}%`;
+      seg.title = tip;
+      stack.appendChild(seg);
+    }
+
+    col.innerHTML = "";
+    col.appendChild(stack);
+    const lbl = document.createElement("div");
+    lbl.className = "gb-year";
+    // The last column is labelled too, but only where the regular cadence has
+    // not already put one beside it, which would overprint at the right edge.
+    const showTick = i % labelEvery === 0
+      || (i === periods.length - 1
+          && (periods.length - 1) % labelEvery > labelEvery / 2);
+    // Ticks land every few months, so the year alone would print twice over
+    // and read as a duplicate. "2021-07" is the honest label at this density,
+    // and the tooltip still carries the full period either way.
+    if (showTick) lbl.textContent = p.period;
+    col.appendChild(lbl);
+    // The estimate marker sits on top of the bar itself, not on the axis
+    // label. It used to ride on the label, and only about one column in two
+    // (quarter) or twelve (month) carries a label -- so an estimated period
+    // between labels, like 2026-Q4 when this moved, showed no marker at all.
+    // On the bar, every estimated period is marked and no measured one is.
+    if (est.serial || est.walk) {
+      const star = document.createElement("span");
+      star.className = "gb-est";
+      star.textContent = "*";
+      star.title = tip;
+      star.style.bottom = `${(total / max) * 100}%`;
+      col.appendChild(star);
+    }
+    col.title = tip;
     chart.appendChild(col);
   });
   chartEl.appendChild(chart);

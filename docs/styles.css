@@ -1481,8 +1481,11 @@ tspan.venn-page{ fill: var(--accent); font-weight: 700; }
    rather than subtle: it is the difference between a measurement and an
    estimate, and it carries the explanation on hover. */
 .gb-est {
-  color: var(--accent); font-weight: 700; margin-left: 1px;
+  color: var(--accent); font-weight: 700;
   cursor: help;
+  /* Above the bar's top: `bottom` is set per column to the bar's height. */
+  position: absolute; left: 0; right: 0; text-align: center;
+  font-size: 12px; line-height: 1; padding-bottom: 2px;
 }
 
 .gb-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; margin: 0 0 8px; }
