@@ -55,9 +55,11 @@ off a gap in the corpus; the comment beside it gives the gap.
 
 **The share test runs first, so a short stub that is all Devanagari counts as
 healthy text.** Serial 3085 `candrikabinduh` is two chapter headings, 276
-bytes. To catch it, the empty bucket needs an absolute floor on Devanagari
-content, not just a proportional script test. A hand verdict cannot fill
-the gap. `manual_verdicts.json` may only narrow a finding the measurement
+bytes. **A byte floor cannot catch it.** Genuine short texts sit on both sides
+of it: 2942, the Gāyatrī mantra (255 bytes), the one-verse Rāmāyaṇas 2938 and
+3177 (~565), and Upaniṣad excerpts 4155 and 4149 (323, 483). What condemns 3085
+is that its text is nothing but its own chapter headings, so a test would have
+to look for that. A hand verdict cannot fill the gap either. `manual_verdicts.json` may only narrow a finding the measurement
 made, never assert one. That guard keeps hand-written claims from going stale.
 
 **"The site lists a reader" means the site claims text exists, not that it

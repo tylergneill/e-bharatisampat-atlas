@@ -33,7 +33,8 @@ worth keeping, promote that to a top-level note or a code comment first. See
       Normalizing whitespace, case and punctuation collapses none, so matching
       needs orthographic rules, the way `languages.py` folds languages.
 - [ ] **Short Devanagari stubs count as healthy text.** 3085 holds only two
-      chapter headings (276 bytes). See `measuring-text.md`, "Every text lands in one bucket".
+      chapter headings (276 bytes), but no byte floor separates it from real
+      one-verse texts. See `measuring-text.md`, "Every text lands in one bucket".
 - [ ] **Positive Devanagari-run measure**, now scoped by
       `sagara-sangama/notes/scratch/language-aware-sizing-spec.md`. See
       `measuring-text.md` for what it must not do.
