@@ -37,9 +37,13 @@ import re
 import sys
 from pathlib import Path
 
-from pipeline.config import CATALOGUE_PATH, METADATA_CACHE_DIR, METADATA_PATH
+from pipeline.config import (CATALOGUE_PATH, METADATA_CACHE_DIR, METADATA_PATH,
+                             SHELVES_CACHE_DIR)
+from pipeline.parse_listings import first_listed
+from pipeline.upload_dates import date_by_first_walk
 from pipeline.upload_dates import decode as decode_upload
 from pipeline.upload_dates import interpolate_additions
+from pipeline.upload_dates import interpolate_unstamped
 
 # One row. The label runs to the first colon that is not part of the value;
 # labels are upper-case ASCII plus space, dot and hyphen ("SERIAL NO.",
@@ -198,7 +202,8 @@ def clean_title_eg(value: str | None) -> str | None:
 def key_order(record: dict) -> dict:
     """Identity first, then bibliography, then readers -- stable across records."""
     lead = ["id", "serial", "title"]
-    tail = ["uploaded", "added", "added_synthetic", "text", "pdf", "extra"]
+    tail = ["uploaded", "added", "added_synthetic", "added_walk", "text", "pdf",
+            "extra"]
     middle = [k for k in record if k not in lead and k not in tail]
     return {k: record[k] for k in [*lead, *middle, *tail] if k in record}
 
@@ -209,6 +214,9 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=METADATA_PATH)
     parser.add_argument("--catalogue", type=Path, default=CATALOGUE_PATH,
                         help="drop cached works no longer listed (skipped if absent)")
+    parser.add_argument("--shelves", type=Path, default=SHELVES_CACHE_DIR,
+                        help="saved shelf walks, to date works with no thumbnail "
+                             "stamp (skipped if absent)")
     args = parser.parse_args()
 
     if not args.cache.is_dir():
@@ -289,6 +297,19 @@ def main() -> int:
     # publishing that as an arrival date is what put old books in recent months.
     synthetic, early = interpolate_additions(records)
 
+    # Works with no stamp at all -- since November 2026 the site draws new
+    # covers in the browser, so there is no thumbnail filename to decode --
+    # are dated by the first saved shelf walk that listed them instead. Keep
+    # old walks on disk: they are this clock's only record.
+    walk_dated, earliest_walk = 0, None
+    if args.shelves.is_dir():
+        seen, earliest_walk = first_listed(args.shelves)
+        walk_dated = date_by_first_walk(records, seen, earliest_walk)
+    # What neither clock dates -- no stamp, and already listed when our walks
+    # began -- gets the serial-neighborhood estimate the late stamps get.
+    serial_dated = interpolate_unstamped(records)
+    undated = sum(1 for r in records if not r.get("added"))
+
     # A JSON array, not JSONL: the only consumer is a browser doing one
     # `fetch().json()`, which cannot stream lines. Compact separators for the
     # same reason `build_tree` uses them -- this file ships to visitors.
@@ -306,6 +327,10 @@ def main() -> int:
         print(f"note:    no {args.catalogue.name}, so delisted works are kept")
     print(f"added:   {synthetic} synthetic (stamp >1y past its serial neighborhood; "
           f"{early} the same distance behind)")
+    print(f"         {walk_dated} from the first shelf walk listing them "
+          f"(no thumbnail stamp; walks since {earliest_walk})")
+    print(f"         {serial_dated} unstamped, interpolated from serial neighborhood")
+    print(f"         {undated} still undated")
     if no_id:
         print(f"WARNING: {no_id} records carry no id")
     if duplicates:

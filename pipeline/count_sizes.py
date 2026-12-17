@@ -51,9 +51,10 @@ STAT_KEYS = ("raw_bytes", "content_bytes", "transliterated_bytes")
 # can reproduce it. `unproofread` is a property of the book, recorded by the
 # pass that checked.
 #
-# `toc`/`divisions`/`measured_at` are NOT here: they were written by an older
-# fetcher into the sizes file and never appear in the journal, so there is
-# nothing to carry them from. See notes/scratch/todo.md.
+# `toc`/`divisions`/`measured_at` are NOT here: an older fetcher wrote them
+# into the sizes file alone, and a rebuild lost them. `divisions` is now
+# recorded per extraction in `text_extract_notes.jsonl`. See
+# notes/measuring-text.md.
 JOURNAL_CARRIED = {"bytes": "raw_bytes", "unproofread": "unproofread"}
 
 

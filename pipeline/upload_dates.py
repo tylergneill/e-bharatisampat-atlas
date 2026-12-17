@@ -25,8 +25,9 @@ Re-verify on each pull, and read a sudden coverage drop as a naming change
 rather than as a stalled site.
 """
 
+import bisect
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 # Exactly 10 digits, anchored. Anything longer belongs to the title.
 PREFIXED_RE = re.compile(r"^ebharati-(\d{10})")
@@ -127,6 +128,102 @@ def interpolate_additions(records: list[dict]) -> tuple[int, int]:
                 # different phenomenon, and nothing here knows what it means.
                 early += 1
     return late, early
+
+
+# A walk taken on or before this day of the month credits what it finds to the
+# month before: a walk on 2 January is December's update run a little late.
+LATE_RUN_LAST_DAY = 15
+
+
+def credited_date(walk_day: str) -> str:
+    """The `added` date for a work first listed in the walk of `walk_day`.
+
+    A walk early in a month (day <= LATE_RUN_LAST_DAY) credits the previous
+    month, dated its last day; any later walk credits its own month, dated
+    the walk day. Either way the date never runs past the walk.
+
+        2027-01-02 -> 2026-12-31
+        2026-12-31 -> 2026-12-31
+        2026-12-16 -> 2026-12-16
+    """
+    day = datetime.fromisoformat(walk_day).date()
+    if day.day > LATE_RUN_LAST_DAY:
+        return day.isoformat()
+    return (day.replace(day=1) - timedelta(days=1)).isoformat()
+
+
+def date_by_first_walk(records: list[dict], first_listed: dict[int, str],
+                       earliest: str | None) -> int:
+    """Give a record with no thumbnail stamp the date it was first listed.
+
+    Since the site rebuild of November 2026, new books get a cover drawn in
+    the browser rather than an image file, so there is no thumbnail filename
+    and no `uploaded` stamp to decode. The shelf walks are the other clock:
+    `make monthly` saves each one under `data/shelves_cache/<date>/`, so a
+    book that first shows up in a walk arrived between that walk and the one
+    before it.
+
+    Such a record gets `added` from the first walk that listed it, and
+    `added_walk` = True, so an estimate never reads as a measurement. The
+    monthly update is meant to run at the very end or very beginning of a
+    month, and what it finds belongs to the month just passed: see
+    `credited_date`. The date is only as fine as the gap between walks. `added_synthetic` is left alone: that flag means "interpolated
+    from the serial neighborhood", and the interface says so in those words.
+
+    Records already listed in the EARLIEST walk on disk are left alone: being
+    on the shelves when we started looking says nothing about when they came.
+    `interpolate_unstamped` dates them from their serial neighborhood instead.
+
+    Only touches records without an `added`, so it must run after
+    `interpolate_additions`. Returns how many records it dated.
+    """
+    dated = 0
+    for record in records:
+        if record.get("added") or not record.get("serial"):
+            continue
+        when = first_listed.get(record["serial"])
+        if when and when != earliest:
+            record["added"] = credited_date(when)
+            record["added_walk"] = True
+            dated += 1
+    return dated
+
+
+def interpolate_unstamped(records: list[dict]) -> int:
+    """Date a record with no stamp at all from its serial neighborhood.
+
+    Some works never had a readable thumbnail stamp: a hand-named file
+    (`raghuvirakosha.jpg`) or none, and they were already on the shelves in
+    the earliest saved walk, so `date_by_first_walk` cannot date them either.
+    They get the same estimate as a late stamp in `interpolate_additions`:
+    the median `uploaded` of the NEIGHBORHOOD stamped serials either side,
+    with `added_synthetic` = True, so the interface marks them "interpolated
+    based on serial" like the rest.
+
+    Only touches records without an `added`, so it must run after
+    `date_by_first_walk`: a walk date is direct evidence and wins. Returns
+    how many records it dated.
+    """
+    stamped = sorted((r for r in records if r.get("serial") and r.get("uploaded")),
+                     key=lambda r: r["serial"])
+    if not stamped:
+        return 0
+    serials = [r["serial"] for r in stamped]
+    ordinals = [datetime.fromisoformat(r["uploaded"]).toordinal() for r in stamped]
+
+    dated = 0
+    for record in records:
+        if record.get("added") or not record.get("serial"):
+            continue
+        # Where this serial would sit among the stamped ones; it has no stamp
+        # of its own, so nothing needs leaving out of its window.
+        i = bisect.bisect_left(serials, record["serial"])
+        window = sorted(ordinals[max(0, i - NEIGHBORHOOD):i + NEIGHBORHOOD])
+        median = window[len(window) // 2]
+        record["added"] = datetime.fromordinal(median).date().isoformat()
+        record["added_synthetic"] = True
+        dated += 1
+    return dated
 
 
 def coverage(rows: list[dict], key: str = "thumbnail") -> dict:

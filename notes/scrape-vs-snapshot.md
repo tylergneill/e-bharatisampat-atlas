@@ -82,10 +82,11 @@ purely from our own truncation. Filter on `complete` in `text_fetch_log.jsonl`.
 
 ## Still open
 
-- **The apparatus defect** — see `scratch/todo.md` — means every ratio
-  here is measured against text we know to be short. It does not disturb the
-  finding — the loss is systematic and hits both groups — but re-run the
-  comparison after that fix, since it moves the whole band, not one book.
+- **The apparatus defect** (`measuring-text.md`) means every ratio here was
+  measured against text we know to be short. That does not change the
+  finding, because the loss is systematic and hits both groups. The 2026-11
+  text includes the apparatus, and re-running the comparison on it is in
+  `scratch/todo.md`. It moves the whole band, not one book.
 - **What EBS actually changes on re-upload** is not diffed here — this shows
   the *quantity* of text is stable, not its content. But with no size effect at
   n=42 vs 2584, whatever a re-upload does, it is not adding or removing

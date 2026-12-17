@@ -45,8 +45,8 @@ request (the shelf's headline total), so the audit is now offline.
 
 Further checks have candidates waiting in the notes -- author-name variants
 splitting one person, filing inconsistency. Each needs to *re-derive* its
-finding rather than restate a stored number. Listed in `notes/scratch/todo.md`
-under the audit-pipeline item.
+finding rather than restate a stored number. The author one is an item in
+`notes/scratch/todo.md`.
 
 ## Inputs
 
@@ -618,6 +618,17 @@ def intro_stats(works):
     stats["synthetic_dates"] = late
     stats["stamps_early"] = early
 
+    # Works with no thumbnail stamp at all (new books since the Nov 2026 site
+    # rebuild), dated instead by the first shelf walk that listed them.
+    # Counted off the published records rather than re-derived: the walk
+    # dating needs every saved walk in data/shelves_cache/, which
+    # `parse_metadata` has already read.
+    stats["walk_dated"] = sum(1 for w in works if w.get("added_walk"))
+    # Works with no stamp that were already listed in our first walk, given a
+    # serial-neighborhood estimate by `upload_dates.interpolate_unstamped`.
+    stats["serial_dated"] = sum(1 for w in works
+                                if w.get("added_synthetic") and not w.get("uploaded"))
+
     stats.update(_snapshot_stats(works))
     stats.update(field_coverage(works))
     stats.update(shelf_stats(works))
@@ -1177,9 +1188,8 @@ def render_no_devanagari(finding):
         return _bullet(description, 0, "")
 
     preamble = _preamble(
-        "These items carry text that is not in Devanāgarī — which makes "
-        "them fundamentally different than the rest of the e-texts, which are "
-        "exclusively in Devanāgarī. Some are Sanskrit in transliteration, "
+        "Almost none of these items' text is in Devanāgarī, while in every "
+        "other e-text the main content is. Some are Sanskrit in transliteration, "
         "some in a pre-Unicode font encoding such as Balaram, and some are "
         "works in English or German.")
 

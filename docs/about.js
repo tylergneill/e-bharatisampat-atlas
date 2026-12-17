@@ -60,6 +60,10 @@ if (themeToggle) {
 // them: any period holding one gets an asterisk and says so in its tooltip.
 // Never let an interpolated date render as though it were measured.
 //
+// Since the site's Nov 2026 rebuild, new items carry no stamp at all, and the
+// pipeline dates them by the first monthly shelf walk that listed them
+// (`walk_dated`). Those are estimates too, and are marked the same way.
+//
 // Stacked rather than a single bar because the format mix is the story: the
 // site's output swung from mostly-Unicode text in 2022 to overwhelmingly PDF
 // scans in 2026.
@@ -117,21 +121,50 @@ function fmtValue(n) {
   return growthState.metric === "size" ? fmtSize(n) : n.toLocaleString();
 }
 
-// How many of a period's works sit on an interpolated date rather than a
-// measured one. Follows the added/cumulative toggle, so the mark always
-// describes the bar actually on screen.
+// How many of a period's works sit on an estimated date rather than a
+// measured one, by kind: interpolated from serial, or taken from the first
+// shelf walk listing a work that has no stamp. Follows the added/cumulative
+// toggle, so the mark always describes the bar actually on screen.
+//
+// Counted over the bands on screen only. With PDF-only hidden, a period whose
+// estimates are all PDF-only (Dec 2026: 26 walk-dated scans) is drawn as
+// measured, since no estimated work is in the bar -- counting every band put a
+// mark on an empty bar and a "26 of 0" note under it. `of` is the matching
+// denominator: the works in those same bands, whatever the chart measures.
 function estimated(p) {
-  return growthState.mode === "cumulative"
-    ? (p.cumulative_synthetic || 0) : (p.synthetic || 0);
+  const cumulative = growthState.mode === "cumulative";
+  const bands = activeBands();
+  const over = (byBand, whole) => byBand
+    ? bands.reduce((sum, b) => sum + (byBand[b.key] || 0), 0)
+    // A changelog from before the per-band split: all bands is the best
+    // available, and right whenever PDF-only is shown.
+    : (whole || 0);
+  const counts = p[cumulative ? "cumulative" : "added"] || {};
+  return {
+    serial: over(cumulative ? p.cumulative_synthetic_bands : p.synthetic_bands,
+                 cumulative ? p.cumulative_synthetic : p.synthetic),
+    walk: over(cumulative ? p.cumulative_walk_dated_bands : p.walk_dated_bands,
+               cumulative ? p.cumulative_walk_dated : p.walk_dated),
+    of: bands.reduce((sum, b) => sum + (counts[b.key] || 0), 0),
+  };
 }
 
-// The one sentence that keeps an estimate from reading as a measurement.
-// Wording fixed by notes/todo.md; keep the two in step if either changes.
+// The sentences that keep an estimate from reading as a measurement, one per
+// kind of estimate present.
 function estNote(est, total) {
-  if (!est) return "";
-  return `\n\n* ${est.toLocaleString()} of these ${total.toLocaleString()} ` +
-    `(${(est / total * 100).toFixed(1)}%) are interpolated based on serial; ` +
-    `their actual associated datestamps fall later.`;
+  const pct = (n) => `${(n / total * 100).toFixed(1)}%`;
+  let note = "";
+  if (est.serial) {
+    note += `\n\n* ${est.serial.toLocaleString()} of these ${total.toLocaleString()} ` +
+      `(${pct(est.serial)}) are interpolated based on serial; ` +
+      `their actual associated datestamps fall later.`;
+  }
+  if (est.walk) {
+    note += `\n\n* ${est.walk.toLocaleString()} of these ${total.toLocaleString()} ` +
+      `(${pct(est.walk)}) have no datestamp and are dated by the first ` +
+      `monthly shelf listing they appear in.`;
+  }
+  return note;
 }
 
 // A round number at or above `n`, and the step between gridlines. Bars are
@@ -241,6 +274,9 @@ function reducePeriods(chunk, size) {
     added_iast_bytes: sumBands("added_iast_bytes"),
     added_iast_bytes_total: sum("added_iast_bytes_total"),
     synthetic: sum("synthetic"),
+    walk_dated: sum("walk_dated"),
+    synthetic_bands: sumBands("synthetic_bands"),
+    walk_dated_bands: sumBands("walk_dated_bands"),
     measured: sum("measured"),
     in_snapshot: sum("in_snapshot"),
     scrapeable: sum("scrapeable"),
@@ -310,18 +346,40 @@ function drawGrowth(data, chartEl) {
     // Bands are stacked bottom-up in BANDS order; each is sized as a share of
     // the tallest period so columns stay comparable.
     const values = bandValues(p);
+    const total = totalOf(p);
+    const est = estimated(p);
+    const unit = growthState.metric === "size" ? "" : " works";
+    // One tooltip for the whole column, set on every segment as well as the
+    // column. A segment's own `title` wins over its parent's, so segments used
+    // to carry a short one ("2026-Q4 -- PDF only: 26") that left out the
+    // estimate note -- and on a short bar the segment is nearly all a pointer
+    // can land on, so the note was effectively unreachable.
+    const tip =
+      `${p.period} — ${growthState.mode === "cumulative" ? "total" : "added"}: ` +
+      `${fmtValue(total)}${unit}\n` +
+      bands.map((b) => `  ${b.label}: ${fmtValue(values[b.key] || 0)}`).join("\n") +
+      // The count of works behind a size bar: without it a short bar reads as
+      // "little text here" when it can equally mean "not yet fetched".
+      (growthState.metric === "size"
+        ? `\n\n  measured from ${(growthState.mode === "cumulative"
+            ? p.cumulative_measured : p.measured).toLocaleString()} fetched texts`
+        : "") +
+      // Against the item count, never the bar's own value: `est` counts works
+      // with an interpolated date, so "207 of 2.0 GB" compares a count to a
+      // size and lands at a meaningless 0.0%. `est.of` is that count over the
+      // bands on screen, the same ones `est` itself is counted over.
+      estNote(est, est.of);
+
     for (const band of [...bands].reverse()) {
       const v = values[band.key] || 0;
       if (!v) continue;
       const seg = document.createElement("div");
       seg.className = `gb-seg ${band.cls}`;
       seg.style.height = `${(v / max) * 100}%`;
-      seg.title = `${p.period} — ${band.label}: ${fmtValue(v)}`;
+      seg.title = tip;
       stack.appendChild(seg);
     }
 
-    const total = totalOf(p);
-    const est = estimated(p);
     col.innerHTML = "";
     col.appendChild(stack);
     const lbl = document.createElement("div");
@@ -335,34 +393,21 @@ function drawGrowth(data, chartEl) {
     // and read as a duplicate. "2021-07" is the honest label at this density,
     // and the tooltip still carries the full period either way.
     if (showTick) lbl.textContent = p.period;
-    // The estimate marker rides on the label, so a suppressed label would
-    // silently drop it. It belongs to a period, not to a tick -- at month
-    // density it would print on the twelfth of the periods it describes and
-    // imply the other eleven were measured. The note under the chart and the
-    // tooltip carry it instead.
-    if (est && showTick && !dense) {
+    col.appendChild(lbl);
+    // The estimate marker sits on top of the bar itself, not on the axis
+    // label. It used to ride on the label, and only about one column in two
+    // (quarter) or twelve (month) carries a label -- so an estimated period
+    // between labels, like 2026-Q4 when this moved, showed no marker at all.
+    // On the bar, every estimated period is marked and no measured one is.
+    if (est.serial || est.walk) {
       const star = document.createElement("span");
       star.className = "gb-est";
       star.textContent = "*";
-      lbl.appendChild(star);
+      star.title = tip;
+      star.style.bottom = `${(total / max) * 100}%`;
+      col.appendChild(star);
     }
-    col.appendChild(lbl);
-    const unit = growthState.metric === "size" ? "" : " works";
-    col.title =
-      `${p.period} — ${growthState.mode === "cumulative" ? "total" : "added"}: ` +
-      `${fmtValue(total)}${unit}\n` +
-      bands.map((b) => `  ${b.label}: ${fmtValue(values[b.key] || 0)}`).join("\n") +
-      // The count of works behind a size bar: without it a short bar reads as
-      // "little text here" when it can equally mean "not yet fetched".
-      (growthState.metric === "size"
-        ? `\n\n  measured from ${(growthState.mode === "cumulative"
-            ? p.cumulative_measured : p.measured).toLocaleString()} fetched texts`
-        : "") +
-      // Against the item count, never the bar's own value: `est` counts works
-      // with an interpolated date, so "207 of 2.0 GB" compares a count to a
-      // size and lands at a meaningless 0.0%.
-      estNote(est, growthState.mode === "cumulative"
-        ? (p.cumulative_count || 0) : (p.added_count || 0));
+    col.title = tip;
     chart.appendChild(col);
   });
   chartEl.appendChild(chart);
@@ -994,10 +1039,18 @@ function drawSerialTimeline(bands, chartEl) {
   // Year ticks rather than a label per bar: the bars are irregularly spaced by
   // construction, so labelling each would crowd exactly where the clusters
   // are. January of each year covered.
+  //
+  // A year can fall on the axis's very edge: the axis ends one month past the
+  // last band, so a band in December puts January's tick on the right border,
+  // where a centred label is half cut off ("202" for 2027, Dec 2026). A label
+  // that close to either edge is anchored to stay inside the frame instead.
+  const EDGE = 20;
   for (let m = Math.ceil(lo / 12) * 12; m <= hi; m += 12) {
     const x = xAt(m);
+    const anchor = x > w - right - EDGE ? "end"
+      : x < left + EDGE ? "start" : "middle";
     const t = svgEl("text", {
-      class: "sn-tick", x, y: h - bottom + 18, "text-anchor": "middle",
+      class: "sn-tick", x, y: h - bottom + 18, "text-anchor": anchor,
     });
     t.textContent = String(Math.floor(m / 12));
     svg.appendChild(t);

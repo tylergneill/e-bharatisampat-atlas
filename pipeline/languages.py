@@ -12,12 +12,13 @@ The variation is of four kinds:
    four forms; Gujarati three
 2. **anusvāra vs -म्** -- `संस्कृतं` alongside `संस्कृतम्`, `आङ्ग्लं` alongside
    `आङ्ग्लम्`
-3. **whitespace** -- a double space in `संस्कृतम्  हिन्दी`, a literal tab in
-   `संस्कृतम्\tजर्मन्`
+3. **separators** -- a double space in `संस्कृतम्  हिन्दी`, a literal tab in
+   `संस्कृतम्\tजर्मन्`, a hyphen in `संस्कृतम्-हिन्दी`, and since Dec 2026
+   commas, with or without a space (`संस्कृतम्, गुजराती`, `संस्कृतम्,नेपाली`)
 4. **order** -- both `संस्कृतम् आङ्ग्लम्` and `आङ्ग्लम् संस्कृतम्` occur
 
 So the field is parsed as a *set* of languages rather than matched as a string:
-split on whitespace, normalize each token, discard what doesn't resolve. Exact
+split on whitespace, commas and hyphens, normalize each token, discard what doesn't resolve. Exact
 string matching silently drops books, which is the failure this exists to
 prevent.
 
@@ -28,6 +29,7 @@ an English introduction or facing translation -- and excluding them would throw
 away far more than the 292 books that carry no Sanskrit.
 """
 
+import re
 import unicodedata
 
 SANSKRIT = "sanskrit"
@@ -50,9 +52,14 @@ TOKENS = {
     # Indic
     "हिन्दी": "hindi",
     "मराठी": "marathi",
+    "माराठी": "marathi",
     "गुजराती": "gujarati",
     "गुजराति": "gujarati",
     "गुर्जरा": "gujarati",
+    "गुजरातिः": "gujarati",
+    "राजस्थानी": "rajasthani",
+    "नेपाली": "nepali",
+    "व्रजभाषा": "braj",
     "वङ्गभाषा": "bengali",
     "अस्सामी": "assamese",
     "कोङ्कणी": "konkani",
@@ -64,6 +71,7 @@ TOKENS = {
     "तामिलः": "tamil",
     "तेलुगुः": "telugu",
     "कन्नडम्": "kannada",
+    "कन्नड": "kannada",
     "मलयालम्": "malayalam",
     # Other Indic-sphere classical languages
     "प्राकृतम्": "prakrit",
@@ -72,14 +80,23 @@ TOKENS = {
     "पाली": "pali",
     "टिबेटन्": "tibetan",
     "टिबेटियन्": "tibetan",
+    "भोटभाषा": "tibetan",
     # European / other
     "जर्मन्": "german",
     "फ्रेञ्च्": "french",
+    "फ़्रेञ्च्": "french",
     "लाटिन्": "latin",
     "इटालियन्": "italian",
     "चैनीस्": "chinese",
     "हिब्रू": "hebrew",
 }
+# Keys in the form `_clean` produces, so a spelling typed with a precomposed
+# nukta letter (फ़) still matches the decomposed form NFC turns it into.
+TOKENS = {unicodedata.normalize("NFC", k): v for k, v in TOKENS.items()}
+
+# Hyphens and commas both join languages in the field; no language name
+# contains either.
+_SEPARATORS = re.compile(r"[\s,\-]+")
 
 
 def _clean(token: str) -> str:
@@ -90,13 +107,13 @@ def _clean(token: str) -> str:
 def parse(value: str) -> set[str]:
     """Return the set of canonical languages named in one `language` value.
 
-    Splits on any whitespace (covering the double-space and literal-tab cases),
-    so word order never matters. Unrecognized tokens are omitted -- use
+    Splits on whitespace, commas and hyphens (`_SEPARATORS`), so word order
+    and the joining character never matter. Unrecognized tokens are omitted -- use
     `unknown_tokens()` to find them.
     """
     if not value:
         return set()
-    return {TOKENS[t] for t in map(_clean, value.split()) if t in TOKENS}
+    return {TOKENS[t] for t in map(_clean, _SEPARATORS.split(value)) if t in TOKENS}
 
 
 def unknown_tokens(value: str) -> set[str]:
@@ -107,7 +124,7 @@ def unknown_tokens(value: str) -> set[str]:
     """
     if not value:
         return set()
-    return {t for t in map(_clean, value.split()) if t and t not in TOKENS}
+    return {t for t in map(_clean, _SEPARATORS.split(value)) if t and t not in TOKENS}
 
 
 def is_sanskrit(value: str) -> bool:

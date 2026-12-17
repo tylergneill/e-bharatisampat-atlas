@@ -160,6 +160,10 @@ def work_from_metadata(record: dict, sizes: dict[str, dict],
     }
     if record.get("added_synthetic"):
         work["added_synthetic"] = True
+    # No thumbnail stamp at all; `added` is the first shelf walk that listed
+    # it (`upload_dates.date_by_first_walk`), an upper bound good to a month.
+    if record.get("added_walk"):
+        work["added_walk"] = True
     for key in OPTIONAL_FIELDS:
         if record.get(key):
             work[key] = record[key]
@@ -186,12 +190,40 @@ def work_from_metadata(record: dict, sizes: dict[str, dict],
     return work
 
 
+def oldest_current_fetch(log_path: Path) -> str | None:
+    """The date by which every text we hold had been fetched, as YYYY-MM-DD.
+
+    Each book's copy is the one from its latest successful fetch (`ok`), so
+    take that date per serial, then the earliest of them. This is the start
+    of the oldest fetch still on disk, not the newest fetch: the monthly
+    update fetches new books only, so the newest fetch moves with every new
+    text while the rest stay as fetched in the last full refresh. The
+    pipeline run date (`__data_version__`) is the upper bound; the two
+    together say how current the texts are.
+
+    None when there is no journal on this machine.
+    """
+    if not log_path.exists():
+        return None
+    latest: dict[int, str] = {}
+    with log_path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if row.get("ok") and row.get("serial") and row.get("fetched_at"):
+                if row["fetched_at"] > latest.get(row["serial"], ""):
+                    latest[row["serial"]] = row["fetched_at"]
+    return min(latest.values())[:10] if latest else None
+
+
 def stamp_version(log_path: Path, version_path: Path, tree_path: Path,
                   stats: dict) -> str | None:
     """Write when the corpus was fetched into docs/VERSION and into the tree.
 
-    `__content_version__` is the date the newest book in the corpus was
-    fetched, read from the fetch journal -- the scrape records its own date, so
+    `__content_version__` is the date by which every book in the corpus had
+    been fetched (`oldest_current_fetch`), read from the fetch journal -- the
+    scrape records its own date, so
     nothing here needs maintaining by hand. It sat at "2026-07-08" while the
     newest fetch was 2026-08-17, because it was hand-maintained: nothing writes
     to a file only humans update, and a stale date is plausible enough to skim
@@ -219,20 +251,12 @@ def stamp_version(log_path: Path, version_path: Path, tree_path: Path,
                 key, _, value = line.partition("=")
                 fields[key.strip()] = value.strip().strip("\"'")
 
-    newest = ""
-    if log_path.exists():
-        with log_path.open(encoding="utf-8") as handle:
-            for line in handle:
-                if not line.strip():
-                    continue
-                fetched = json.loads(line).get("fetched_at") or ""
-                if fetched > newest:
-                    newest = fetched
-    content = newest[:10] if newest else fields.get("__content_version__")
+    oldest = oldest_current_fetch(log_path)
+    content = oldest or fields.get("__content_version__")
     if not content:
         return None
     stats["sourced"] = content
-    if not newest:
+    if not oldest:
         return content
 
     fields["__data_version__"] = datetime.date.today().isoformat()
@@ -287,7 +311,7 @@ def main() -> int:
     write(tree, args.out)
     report(tree, args.out)
     if stamped:
-        print(f"  content version: {stamped} (newest fetch; also all_stats.sourced)")
+        print(f"  content version: {stamped} (oldest current fetch; also all_stats.sourced)")
     return 0
 
 

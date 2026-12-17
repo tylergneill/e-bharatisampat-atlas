@@ -47,8 +47,8 @@ code or git history.
    do not list work.
 4. Report the open items with enough context to choose, and lead with anything
    marked blocking. (The access decision that used to gate phase 2 was
-   settled 2026-08-11 — proceed politely, terms at the top of
-   `scratch/todo.md`.)
+   settled 2026-08-11 — proceed politely, on the terms under "Before
+   scraping anything" below.)
 
 ### Chipping away
 
@@ -122,6 +122,7 @@ own, so the whole snapshot track can be deleted rather than reconfigured.
 | `make count-snapshot-sizes` | snapshot → `data/snapshot/text_sizes.jsonl`, raw/content/IAST bytes per book (~1.5 min) |
 | `make snapshot-tree` | inventory + sizes → `docs/data/snapshot_tree.json` — **2287 books, with sizes** |
 | `make changelog` | `metadata.json` addition dates → `docs/data/changelog.json` (needs `parse-metadata`) |
+| `make monthly` | the monthly update, new items only: `walk-shelves` through `audit-update-about` in order (run `make clearance` first) |
 | `make serve` | serve `docs/` on :8002 |
 | `make serve-snapshot` | same, but serving the snapshot tree at the frontend's `tree.json` URL |
 
@@ -139,10 +140,41 @@ that split is why it never touches the 1.6G of source text. **It trusts the
 cache and cannot tell it is stale**, so whatever updates the snapshot is what
 reruns `count-snapshot-sizes`.
 
+## The monthly update, and reviewing it
+
+`make clearance && make monthly` fetches new items only (see the Makefile's
+GROUP 4). Then an agent reviews the run against this Atlas alone, and the data
+is synced across machines before `make data` in sagara-sangama.
+
+- **Timing.** Run it at the very end or very beginning of a month. A walk on
+  the 15th or earlier credits what it first lists to the month just passed
+  (`upload_dates.credited_date`).
+- **Keep every walk.** Never delete or thin out `data/shelves_cache/<date>/`.
+  Since the Nov 2026 site rebuild, new books have no thumbnail stamp, and the
+  first walk that lists one is its only date (`date_by_first_walk`). A missing
+  older walk silently moves books to a later month. Sync the whole folder with
+  the rest of `data/`.
+- **Expect** new books without a thumbnail (`parse_listings` counts them) and
+  dated by walk instead (`parse_metadata` prints how many, how many unstamped
+  older works get a serial estimate, and how many stay undated, which should
+  be 0). A walk-dated count that does not match the new books, or any "still
+  undated", is the thing to look into.
+- **Read the output for upstream changes, not just errors.** The site changes
+  without notice, and the monthly run is where it shows. The Dec 2026 run is
+  the model: 26 new books with no thumbnail meant the site had stopped making
+  cover image files, which needed a new dating method folded into the
+  pipeline, the growth chart and the About page. A run that "completes" can
+  still need code changes.
+- **What the review raises.** Only what makes a published number wrong, or
+  drops or breaks real texts. The Dec 2026 run had one such case: 11580 had
+  gained text on the site but still showed as PDF-only. Everything else goes
+  in `notes/scratch/todo.md` as one line, without discussion, and does not
+  hold up the PR.
+
 ## What to carry between machines
 
 `data/` is gitignored, so moving work to another machine means copying it by
-hand. Only four things are expensive; everything else rebuilds locally in
+hand. Only five things are expensive; everything else rebuilds locally in
 seconds to minutes.
 
 **Carry these** — they cost network requests to recreate, or cannot be
@@ -154,6 +186,11 @@ recreated at all:
     data/archive/                   IRREPLACEABLE: old versions the site no
                                     longer serves in that form, with
                                     notes.jsonl saying why each is kept
+    data/shelves_cache/             IRREPLACEABLE history: every dated
+                                    walk, not just the latest. New books
+                                    since Nov 2026 have no thumbnail stamp,
+                                    and the first walk listing one is its
+                                    only date (`date_by_first_walk`)
 
 **`archive/` is the one cache of old text.** The audit reads only its
 "emptied" rows.
@@ -241,7 +278,7 @@ The names differ from the other Atlases (which use `fulltext_cache/` for what
 was served and `text_extract/` for derived text) because this repo's text cache
 predates the split; the roles are the same. Pages are kept as delivered, so a
 change to the extraction rules costs `--reextract` (about 2 minutes), not 5606
-refetches. Each extraction also writes a row to `text_extract_notes.jsonl`
+refetches (why this matters: `notes/measuring-text.md`). Each extraction also writes a row to `text_extract_notes.jsonl`
 (placeholders, embedded error pages, doubled and truncated pages), which the
 audit reads.
 
