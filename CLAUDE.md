@@ -47,8 +47,8 @@ code or git history.
    do not list work.
 4. Report the open items with enough context to choose, and lead with anything
    marked blocking. (The access decision that used to gate phase 2 was
-   settled 2026-08-11 — proceed politely, terms at the top of
-   `scratch/todo.md`.)
+   settled 2026-08-11 — proceed politely, on the terms under "Before
+   scraping anything" below.)
 
 ### Chipping away
 
@@ -273,7 +273,7 @@ The names differ from the other Atlases (which use `fulltext_cache/` for what
 was served and `text_extract/` for derived text) because this repo's text cache
 predates the split; the roles are the same. Pages are kept as delivered, so a
 change to the extraction rules costs `--reextract` (about 2 minutes), not 5606
-refetches. Each extraction also writes a row to `text_extract_notes.jsonl`
+refetches (why this matters: `notes/measuring-text.md`). Each extraction also writes a row to `text_extract_notes.jsonl`
 (placeholders, embedded error pages, doubled and truncated pages), which the
 audit reads.
 

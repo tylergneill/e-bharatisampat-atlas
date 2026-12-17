@@ -135,7 +135,7 @@ def edges(meta, _sizes, _openb):
 
 
 def rho(meta, _sizes, _openb):
-    """Serial/uploaded agreement — the open item in `../scratch/todo.md`."""
+    """Serial/uploaded agreement — see `../serial-bands.md`."""
     pairs = [(m["serial"], m["uploaded"]) for m in meta if m.get("uploaded")]
     n = len(pairs)
     srank = {s: i for i, (s, _) in enumerate(sorted(pairs, key=lambda t: t[0]))}

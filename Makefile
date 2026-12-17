@@ -10,7 +10,7 @@
 # These read `raw_etexts/mixed/ebhAratI-sampat`, a separate checkout that is not
 # ours and is never written to. It covers ~21% of the catalogue and has known
 # defects. Everything here goes away once group 2 supplies the same fields
-# independently -- see notes/todo.md.
+# independently -- see notes/scratch/todo.md, "Retire the snapshot track".
 
 # Snapshot -> data/snapshot/inventory.jsonl (one record per book, no network).
 # Override the snapshot location with EBS_SNAPSHOT=/path or SNAPSHOT=/path.
