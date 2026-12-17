@@ -17,6 +17,21 @@ convention (`pipeline/upload_dates.py`), not a documented field, and that
 convention already changed once mid-2023 without announcement. Coverage is
 11044/11066 (99.7%). Re-verify it on each pull.
 
+**Two time signals, and estimates stay labelled.** Serial number gives the
+order books arrived in. The thumbnail stamp gives a date, but it can mark a
+later touch rather than the arrival. Each work's `added` date is set this way:
+
+- **The stamp**, by default.
+- **A serial-neighborhood estimate** where the stamp runs well ahead of the
+  neighbors (`upload_dates.interpolate_additions`) or is missing
+  (`interpolate_unstamped`).
+- **The first shelf walk that lists it**, for books added since the Nov 2026
+  rebuild, which have no stamp (`date_by_first_walk`).
+
+Every estimate carries `added_synthetic`, and `changelog.json` counts them
+per period as `synthetic`. The growth chart marks those bars. An estimated date
+must never render as if it were measured.
+
 **Thin bands are sample artifacts.** The high-serial bands rest on far fewer
 measured works than they contain — a low median there is a property of what has
 been fetched, not of the texts.

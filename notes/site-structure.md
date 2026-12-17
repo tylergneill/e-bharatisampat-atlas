@@ -72,14 +72,54 @@ own scripts only call highlights / reading-history APIs; nothing loads text
 on scroll. The journal records 412,045 requests for the whole tier-3 walk; one
 GET per book would be ~5,600.
 
+**`get_unicode.php` reports its own end, but only past the last row.** Asking
+for a `my_id` beyond the book returns a PHP warning, so that answer is certain.
+A run of empty or repeated chunks before that point is only a guess that the
+book has ended. The old chunk walk saved a resume cursor wherever such a guess
+stopped it. Later passes started from that cursor, past the real text, got the
+warning straight away and marked the book complete. That lost two whole books:
+8569, with 543 KB at `my_id=0`, and 10441, with 1.6 MB in `my_id` 0–1. rivulet
+uses the endpoint only as a fallback now. It walks from `my_id=0` every time
+and keeps no cursor.
+
 **The TOC is the one difference left between the readers**: `read_chapter`'s
 "Note Book" sidebar (hidden by default) has a "Title" tab listing chapters;
-`readbook3`'s has only Notes / Highlights.
+`readbook3`'s has only Notes / Highlights. The chapter headings can be
+extracted: rivulet's `extract` pulls them out, and their count is recorded as
+`divisions` in `text_extract_notes.jsonl`.
 
 **Texts change in place, silently.** Serial 2718 (Agnipurāṇa, `read_chapter`)
 ended at chapter 291 when fetched 2026-08-15; on 2026-11-10 the same id serves
 through chapter 383, with no new id, date or notice. The first 70% matches
 line for line. Only a refetch reveals this kind of change.
+
+**PDF-only books gain text later, slowly.** On 2026-10-21 we refetched the
+metadata page of every 2026 upload that the August scrape had found PDF-only.
+"Has text" here means the metadata page shows a "Read Unicode" link. We did
+not inspect the PDFs, so a text layer added inside a PDF would not show up.
+Results:
+
+- 9 of the 2,494 had gained a text reader, all flat text.
+- All nine were uploaded between 16 January and 4 March 2026: 10274, 10285,
+  10405, 10414, 10434, 10485, 10496, 10497 and 10545.
+- Nothing uploaded from April on had gained text.
+- None of the 147 books added since the scrape arrived with text.
+- No book had lost its PDF.
+- 8 control books that already had text still had it.
+
+**What this supports:**
+
+- Supported: text is added after upload.
+- Suggestive only: it is added in batches, working forward through upload
+  dates. Two observations cannot show a pace.
+- Not shown: how the text was made (OCR, typed, imported) or whether it was
+  proofread. Write "gained searchable text", not "was OCR'd".
+- Not shown: anything about books uploaded before 2026, which were not rechecked.
+- The site keeps no version history, so all we know is each book's state on
+  the days we checked.
+
+**Serials are consecutive but not gapless.** As of 2026-10-21, 12880–13026
+all existed, each one book. 13027–13031, 13039 and 13071 did not.
 
 **What the stored text itself contains** (first 2,078 refetched, 2026-11-10):
 - a placeholder instead of text: "Book content is empty." (`readbook3`) or
@@ -255,8 +295,6 @@ numbers.
 
 ## Open
 
-- **Are `read_chapter` divisions extractable?** The TOC flag is free from tier
-  2; whether the divisions *within* a book can be pulled out is untested.
 - **Serial uniqueness is snapshot-derived** and possibly circular — if the
   upstream scraper deduplicated on serial, our check would look exactly like
   this. Test against overlap works the snapshot never captured.

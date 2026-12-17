@@ -45,8 +45,8 @@ request (the shelf's headline total), so the audit is now offline.
 
 Further checks have candidates waiting in the notes -- author-name variants
 splitting one person, filing inconsistency. Each needs to *re-derive* its
-finding rather than restate a stored number. Listed in `notes/scratch/todo.md`
-under the audit-pipeline item.
+finding rather than restate a stored number. The author one is an item in
+`notes/scratch/todo.md`.
 
 ## Inputs
 
