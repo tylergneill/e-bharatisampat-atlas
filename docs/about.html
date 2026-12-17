@@ -95,7 +95,7 @@
 
             <text x="60" y="6" class="venn-label">Total Texts</text>
             <text x="560" y="6" class="venn-label">Total PDFs</text>
-            <text x="60" y="31" class="venn-total" data-stat="text">5,606</text>
+            <text x="60" y="31" class="venn-total" data-stat="text">5,607</text>
             <text x="560" y="31" class="venn-total" data-stat="pdf">9,593</text>
 
             <circle cx="262" cy="105" r="78" class="venn-circle venn-uni" />
@@ -107,9 +107,9 @@
 
             <text x="60" y="95" class="venn-count" data-stat="text_only">1,645</text>
             <text x="60" y="112" class="venn-cap">text only</text>
-            <text x="305" y="95" class="venn-count venn-both" data-stat="both">3,961</text>
+            <text x="305" y="95" class="venn-count venn-both" data-stat="both">3,962</text>
             <text x="305" y="112" class="venn-cap venn-both">both</text>
-            <text x="560" y="95" class="venn-count" data-stat="pdf_only">5,632</text>
+            <text x="560" y="95" class="venn-count" data-stat="pdf_only">5,631</text>
             <text x="560" y="112" class="venn-cap">pdf only</text>
 
             <text x="60" y="142" class="venn-rowlabel">example: three</text>
@@ -135,7 +135,7 @@
 
         <h3 id="ai-converted-books">AI-converted Books</h3>
         <p>
-          Of the items with both searchable text and a PDF (<span data-stat="both">3,961</span>),
+          Of the items with both searchable text and a PDF (<span data-stat="both">3,962</span>),
           <span data-stat="ai_shelf">1,364</span> have text that has not been proofread.
           The site calls these "AI-converted books" and lists them on their own shelf
           and under "E-Books," but not under "Unicode Books."
@@ -215,7 +215,7 @@
           (under "Title" in the "Note Book" sidebar, which is hidden by default).
         </p>
         <p>
-          By contrast, the vast majority of searchable e-texts (<span data-stat="readbook3">4,940</span>) are accessed via "Read Unicode" links,
+          By contrast, the vast majority of searchable e-texts (<span data-stat="readbook3">4,941</span>) are accessed via "Read Unicode" links,
           whose interface (URL <code>readbook3</code>) presents text that is unstructured, with no table of contents.
         </p>
         <p>
@@ -333,7 +333,7 @@
         <h3 id="calculating-size">Calculating Size Information</h3>
         <p>
           Full texts are scraped only to measure their size; none is published, and PDFs are not fetched.
-          Each text is a single page (<span data-stat="text_pages">5,606</span> requests).
+          Each text is a single page (<span data-stat="text_pages">5,607</span> requests).
           Where the reader cuts a text short or shows it as empty (<span data-stat="fallback_texts">73</span> texts),
           the Atlas attempts to fetch the text again in chunks from the site's older text endpoint,
           <code>get_unicode.php</code> (<span data-stat="fallback_requests">6,023</span> more requests).
