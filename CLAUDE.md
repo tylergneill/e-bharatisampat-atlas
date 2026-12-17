@@ -165,6 +165,11 @@ is synced across machines before `make data` in sagara-sangama.
   cover image files, which needed a new dating method folded into the
   pipeline, the growth chart and the About page. A run that "completes" can
   still need code changes.
+- **What the review raises.** Only what makes a published number wrong, or
+  drops or breaks real texts. The Dec 2026 run had one such case: 11580 had
+  gained text on the site but still showed as PDF-only. Everything else goes
+  in `notes/scratch/todo.md` as one line, without discussion, and does not
+  hold up the PR.
 
 ## What to carry between machines
 
